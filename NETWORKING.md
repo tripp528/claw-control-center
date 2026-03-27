@@ -171,6 +171,45 @@ There are three realistic Tailscale patterns here:
    - More like Cloudflare Tunnel in exposure model
    - Not my recommended default for this project
 
+### Verified Serve prerequisites on this repo
+
+I verified the current state on March 26, 2026:
+
+- `tailscale serve status` returns `No serve config`
+- Tailscale backend state is `Running`
+- This machine is connected on tailnet IP `100.111.168.229`
+- MagicDNS is enabled with suffix `spatiallogic.net`
+- Port `4317` was free before app startup
+- The app starts correctly with:
+
+```bash
+HOST=127.0.0.1 PORT=4317 node src/server.js
+```
+
+- Startup logged:
+
+```json
+{"event":"server_started","host":"127.0.0.1","port":4317,"authEnabled":false}
+```
+
+- `curl http://127.0.0.1:4317/api/health` returned `200 OK`
+- `curl http://127.0.0.1:4317/` returned the HTML dashboard
+
+Based on that, the prerequisites for Tailscale Serve are met.
+
+The exact command to enable tailnet-only access is:
+
+```bash
+tailscale serve --bg 4317
+```
+
+That command was **not** run during this verification pass.
+
+Important note:
+
+- In the verified startup above, `authEnabled` is `false`, so the app itself is not requiring a bearer token.
+- With `tailscale serve --bg 4317`, access would still be limited to authenticated users/devices on the same tailnet, but there would be no additional app-layer auth unless `CONTROL_CENTER_TOKEN` is set.
+
 ### Problems
 
 - Requires the Tailscale app on the phone

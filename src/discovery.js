@@ -1,5 +1,6 @@
 import os from "node:os";
 import { config } from "./config.js";
+import { discoverOpenClawSessions, getOpenClawLogs } from "./openclaw.js";
 import { runSafe } from "./shell.js";
 import { clamp, nowIso, parseTsv, splitLines } from "./utils.js";
 
@@ -8,7 +9,8 @@ const TMUX_SESSION_KEYS = [
   "sessionName",
   "createdEpoch",
   "attached",
-  "windows"
+  "windows",
+  "sessionActivity"
 ];
 
 const TMUX_PANE_KEYS = [
@@ -30,12 +32,12 @@ const TMUX_PANE_KEYS = [
 
 const SHELL_WRAPPERS = new Set(["bash", "sh", "zsh", "rg", "grep", "curl", "sed"]);
 
-const maybeNumber = (value) => {
+export const maybeNumber = (value) => {
   const parsed = Number.parseInt(value ?? "", 10);
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-const classifyProcess = ({ comm, args, title, sessionName }) => {
+export const classifyProcess = ({ comm, args, title, sessionName }) => {
   const haystack = [comm, args, title, sessionName].join(" ").toLowerCase();
 
   if (haystack.includes("openclaw")) {
@@ -72,7 +74,7 @@ const isAgentProcess = ({ comm, args }) => {
   return false;
 };
 
-const cleanTty = (tty) => {
+export const cleanTty = (tty) => {
   if (!tty || tty === "?") {
     return null;
   }
@@ -84,7 +86,7 @@ const parseTmuxSessions = () =>
     runSafe("tmux", [
       "list-sessions",
       "-F",
-      "#{session_id}\t#{session_name}\t#{session_created}\t#{session_attached}\t#{session_windows}"
+      "#{session_id}\t#{session_name}\t#{session_created}\t#{session_attached}\t#{session_windows}\t#{session_activity}"
     ]),
     TMUX_SESSION_KEYS
   );
@@ -190,7 +192,7 @@ const captureProcessLogs = (pid, lines) => {
   );
 };
 
-const deriveStatus = ({ dead, active, attached, processInfo }) => {
+export const deriveStatus = ({ dead, active, attached, processInfo }) => {
   if (dead === "1") {
     return "dead";
   }
@@ -255,7 +257,10 @@ const enrichPane = (pane, sessionMeta, processMaps) => {
       width: maybeNumber(pane.width),
       height: maybeNumber(pane.height)
     },
-    preview: captureTmuxPreview(pane.paneId, config.sessionPreviewLines)
+    preview: captureTmuxPreview(pane.paneId, config.sessionPreviewLines),
+    lastActivityAt: sessionMeta?.sessionActivity
+      ? new Date(Number(sessionMeta.sessionActivity) * 1000).toISOString()
+      : null
   };
 };
 
@@ -287,13 +292,15 @@ const buildStandaloneProcesses = (processes, ttySet) =>
       createdAt: null,
       attached: false,
       dimensions: null,
-      preview: captureProcessLogs(processInfo.pid, Math.min(config.sessionPreviewLines, 40))
+      preview: captureProcessLogs(processInfo.pid, Math.min(config.sessionPreviewLines, 40)),
+      lastActivityAt: null
     }));
 
 export const discoverSessions = () => {
   const sessions = parseTmuxSessions();
   const panes = parseTmuxPanes();
   const processes = parseProcesses();
+  const openClawSessions = discoverOpenClawSessions(config.sessionPreviewLines);
   const processMaps = buildProcessMaps(processes);
   const sessionMap = new Map(sessions.map((session) => [session.sessionName, session]));
 
@@ -304,7 +311,7 @@ export const discoverSessions = () => {
   return {
     generatedAt: nowIso(),
     host: os.hostname(),
-    sessions: [...tmuxSessions, ...standaloneProcesses].sort((left, right) =>
+    sessions: [...tmuxSessions, ...standaloneProcesses, ...openClawSessions].sort((left, right) =>
       `${left.kind}:${left.name}`.localeCompare(`${right.kind}:${right.name}`)
     )
   };
@@ -324,6 +331,8 @@ export const getSessionLogs = (id, requestedLines) => {
   const logs =
     session.source === "tmux"
       ? captureTmuxPreview(session.paneId, lines)
+      : session.source === "openclaw"
+        ? getOpenClawLogs(session, lines)
       : captureProcessLogs(session.pid, lines);
 
   return {

@@ -25,3 +25,25 @@ export const textIncludesAny = (value, needles) => {
   const lowerValue = (value || "").toLowerCase();
   return needles.some((needle) => lowerValue.includes(needle));
 };
+
+export const parseEtime = (etime) => {
+  if (!etime || typeof etime !== "string") return null;
+  const trimmed = etime.trim();
+  let days = 0;
+  let rest = trimmed;
+  if (rest.includes("-")) {
+    const [d, r] = rest.split("-");
+    days = Number.parseInt(d, 10) || 0;
+    rest = r;
+  }
+  const parts = rest.split(":").map((p) => Number.parseInt(p, 10) || 0);
+  let hours = 0, minutes = 0, seconds = 0;
+  if (parts.length === 3) {
+    [hours, minutes, seconds] = parts;
+  } else if (parts.length === 2) {
+    [minutes, seconds] = parts;
+  } else {
+    return null;
+  }
+  return ((days * 24 + hours) * 3600 + minutes * 60 + seconds) * 1000;
+};
