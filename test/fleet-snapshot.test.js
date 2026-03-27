@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseEtime } from "../src/utils.js";
-import { parseResourceUsage, computeIdleMs, computeContextPct } from "../src/skills/fleet-snapshot.js";
+import { parseResourceUsage, computeIdleMs, computeContextPct, detectPaneState, isSessionActive } from "../src/skills/fleet-snapshot.js";
 import { classifyRole } from "../src/skills/thresholds.js";
 
 // parseEtime
@@ -103,4 +103,77 @@ test("classifyRole returns unclassified for unknown names", () => {
   assert.equal(classifyRole("misc-session"), "unclassified");
   assert.equal(classifyRole(""), "unclassified");
   assert.equal(classifyRole(null), "unclassified");
+});
+
+// detectPaneState
+
+test("detectPaneState returns active for Pollinating indicator", () => {
+  const preview = ["some output", "✽ Pollinating… (2m 30s · ↓ 5k tokens)"];
+  assert.equal(detectPaneState(preview), "active");
+});
+
+test("detectPaneState returns active for Running indicator", () => {
+  const preview = ["● Bash(npm test)", "  ⎿  Running… (3s)"];
+  assert.equal(detectPaneState(preview), "active");
+});
+
+test("detectPaneState returns active for thinking indicator", () => {
+  const preview = ["output", "thinking with high effort"];
+  assert.equal(detectPaneState(preview), "active");
+});
+
+test("detectPaneState returns idle for empty Claude prompt", () => {
+  const preview = ["previous output", "❯ "];
+  assert.equal(detectPaneState(preview), "idle");
+});
+
+test("detectPaneState returns idle for accept edits indicator", () => {
+  const preview = ["output", "  ⏵⏵ accept edits on (shift+tab to cycle)"];
+  assert.equal(detectPaneState(preview), "idle");
+});
+
+test("detectPaneState returns idle for default Codex prompt", () => {
+  const preview = ["", "> "];
+  assert.equal(detectPaneState(preview), "idle");
+});
+
+test("detectPaneState returns idle for Explain this codebase prompt", () => {
+  const preview = ["Welcome", "Explain this codebase"];
+  assert.equal(detectPaneState(preview), "idle");
+});
+
+test("detectPaneState returns unknown for empty preview", () => {
+  assert.equal(detectPaneState([]), "unknown");
+  assert.equal(detectPaneState(null), "unknown");
+});
+
+test("detectPaneState returns unknown for ambiguous output", () => {
+  const preview = ["some random output", "more stuff"];
+  assert.equal(detectPaneState(preview), "unknown");
+});
+
+// isSessionActive
+
+test("isSessionActive returns true when CPU is high", () => {
+  assert.equal(isSessionActive({ cpu: 5.0, paneState: "idle" }), true);
+});
+
+test("isSessionActive returns true when pane is active", () => {
+  assert.equal(isSessionActive({ cpu: 0.0, paneState: "active" }), true);
+});
+
+test("isSessionActive returns false when CPU is low and pane is idle", () => {
+  assert.equal(isSessionActive({ cpu: 0.0, paneState: "idle" }), false);
+});
+
+test("isSessionActive returns false when CPU is null and pane is unknown", () => {
+  assert.equal(isSessionActive({ cpu: null, paneState: "unknown" }), false);
+});
+
+test("isSessionActive returns true when CPU is just above threshold", () => {
+  assert.equal(isSessionActive({ cpu: 0.6, paneState: "unknown" }), true);
+});
+
+test("isSessionActive returns false when CPU is at threshold", () => {
+  assert.equal(isSessionActive({ cpu: 0.5, paneState: "idle" }), false);
 });

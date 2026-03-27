@@ -6,7 +6,7 @@ Core goals:
 - Build a control center to monitor tmux Claude/Codex sessions and relevant Claw/OpenClaw sessions.
 - Make it usable from a phone.
 - Keep everything free to build and run.
-- Assemble a solid team with a foreman orchestrating the work.
+- Assemble a solid team with clear orchestration and visible ownership.
 - Research networking carefully first.
 - Research OpenClaw subagents and how they fit into the design.
 - Take the time to do this thoroughly overnight.

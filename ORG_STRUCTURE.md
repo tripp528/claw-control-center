@@ -1,6 +1,6 @@
 # Org Structure
 
-Updated: 2026-03-26 23:49 MDT — review seat cut, continuity tightened
+Updated: 2026-03-27 10:00 MDT — replacer/unsticker converted to on-demand, dashboard plan shipped
 
 ## Core Question
 
@@ -14,6 +14,14 @@ At 23:02 MDT the orchestrator applied the enforcement framework. 14 sessions wer
 
 At 23:42 MDT `claude-cc-enforcer` was fired and replaced by `codex-cc-enforcer`. Cause: it asked for approval where the policy required autonomous action. In the same sweep, the stale legacy game-swarm sessions were killed so the overnight control-center fleet only contains live control-center roles.
 
+At 00:02 MDT the org expanded with three autonomy-biased seats: `claude-cc-explorer`, `codex-cc-replacer`, and `codex-cc-unsticker`. More people is only good if they increase movement.
+
+At 00:05 MDT the foreman role was formally dissolved. It had been vacant for 2 hours with no breakdown — proving the role was already decomposed into its constituent parts (unsticker, replacer, enforcer, orchestrator). The "temporary continuity plan" became the permanent structure.
+
+At 06:35 MDT the orchestrator cut `codex-cc-impl-infra`. The OpenClaw adapter was already committed (849b390), 58/58 tests passing, and the seat had no remaining work queue. Respawn from `roles/worker-impl.md` when real implementation work exists.
+
+At 10:00 MDT the orchestrator cut `codex-cc-replacer` and `codex-cc-unsticker`. Both are reactive/episodic roles — they activate when something breaks, not continuously. Standing seats for episodic work burn tokens. Their functions are preserved as on-demand patterns: spawn from `roles/*.md` via `spawn-template` when needed, then kill when done. The explorer's session-kick skill now handles the most common unsticker case (idle sessions) automatically.
+
 See [ENFORCEMENT.md](/home/tripp/projects/claw-control-center/ENFORCEMENT.md) for the trigger rules that govern all future staffing actions.
 
 ## Org Chart
@@ -22,27 +30,34 @@ See [ENFORCEMENT.md](/home/tripp/projects/claw-control-center/ENFORCEMENT.md) fo
 Tripp / Board
        |
   Orchestrator (claude-cc-orchestrator)
-  Board-facing. Sets direction. Does not implement.
+  Board-facing. Sets direction. Task dispatch.
        |
   +----+----+----------+
   |         |          |
-Enforcer  Foreman    Skills Dev
-(enforcer) (TBD)     (skills-developer)
-Consequences.  Ships code.  Builds capabilities.
-  |              |           Flags hire-readiness.
-  |         +-- impl-infra
-  |              |
+Enforcer  Skills Dev  Explorer
+(codex)   (claude)    (claude)
+Kill/fix.  Build.     Scout.
+  |
   +--- enforces all ---+
+
+On-demand (spawn when needed, kill when done):
+  - replacer (roles/replacer.md)
+  - unsticker (roles/unsticker.md)
+  - worker-impl (roles/worker-impl.md)
 ```
 
-Total: 5 sessions when foreman is respawned.
+Total: 4 live sessions. Episodic roles spawn on-demand from templates.
+
+## Role Definitions
+
+Full role definitions with cadence, scope, and kill conditions live in `roles/*.md`. The replacer uses these as spawn templates via `node skills/spawn-template.js --role ROLE_NAME`.
 
 ## Active Roles
 
 ### Orchestrator (`claude-cc-orchestrator`)
 
 - Board-facing synthesis and direction
-- Sets strategic priorities the foreman executes against
+- Sets strategic priorities and owns dispatch directly
 - Does not implement code or manage individual tasks
 - Delegates operational enforcement to the enforcer
 - Reports to Tripp
@@ -108,33 +123,58 @@ Owns:
 Does not own:
 
 - Hiring decisions (that's orchestrator + enforcer)
-- Product implementation (that's foreman's workers)
+- Product implementation (that's the live worker seats)
 - Enforcement actions (that's enforcer)
 
 Interaction pattern:
 
 - Works from SKILLS.md Tier 1 → Tier 2 → Tier 3 in order
-- Delivers each skill as a working script the enforcer and foreman can invoke immediately
+- Delivers each skill as a working script the enforcer and active operators can invoke immediately
 - When a skill is done: updates SKILLS.md status, updates the rehire table in this file, notifies orchestrator
 
-### Foreman (TBD — session needs fresh spawn)
+### Foreman — DISSOLVED
 
-- Execution coordination and task dispatch
-- Owns: priorities, assignments, status, comms, shipping
+The foreman role was vacant for 2 hours (23:02–00:05 MDT) with no operational breakdown. Its functions are now permanently distributed:
+
+| Function | New Owner |
+|----------|-----------|
+| Task dispatch (strategic) | Orchestrator |
+| Task dispatch (tactical unblocking) | Unsticker |
+| Staffing / continuity | Replacer + Enforcer |
+| Status / comms | Enforcer logs + Explorer packets |
+| Scope cuts | Orchestrator |
+| Shipping / go-no-go | Enforcer (via enforcement-check) |
+
+The foreman can be re-hired if the org grows beyond 10 sessions and the orchestrator is spending >30% of cycles on dispatch instead of strategy. Until then, the distributed model is the permanent structure.
+
+### impl-infra — CUT (06:35 MDT)
+
+- OpenClaw adapter shipped and committed (849b390). No remaining work queue.
+- Respawn via `node skills/spawn-template.js --role worker-impl --script` when implementation work exists.
+
+### explorer (`claude-cc-explorer`)
+
+- Scout for better autonomy patterns, replacement structures, unsticking tactics, and idea-flow improvements
+- Must turn exploration into concrete org changes, prompts, or repo-visible proposals
 - Reports to orchestrator
+- Default cadence: every 30 minutes produce one concrete improvement packet or recommend one kill/replace/convert move
+- Can use native OpenClaw subagents for short-lived scouting fan-out when that is faster than opening another long-lived seat
 
-### Temporary continuity plan (active until foreman respawn)
+### replacer (`codex-cc-replacer`)
 
-- `claude-cc-orchestrator` directly holds foreman duties for `codex-cc-impl-infra` and `claude-cc-skills-developer`
-- `claude-cc-orchestrator` temporarily owns review/doc-drift triage after the `codex-cc-review` seat was cut for staleness
-- `codex-cc-enforcer` continues autonomous enforcement across the whole fleet
-- No legacy swarm sessions are permitted to persist alongside the control-center hierarchy
+- Own continuity when a role dies, stalls, or no longer deserves a seat
+- Default replacement order: explicit reassignment, skill, native subagent, fresh session
+- Reports to enforcer
+- Default cadence: every 20 minutes close one continuity gap or prove that the current owner still deserves the seat
+- Does not preserve dead seats out of politeness
 
-### impl-infra (`codex-cc-impl-infra`)
+### unsticker (`codex-cc-unsticker`)
 
-- Backend code, config, adapters, deployment
-- Current task: **Build OpenClaw session adapter**
-- Reports to foreman
+- Hunt stalled lanes and force a move fast
+- Allowed moves: rebrief, replace, kill, split, merge, or convert to a skill
+- Reports to orchestrator until foreman exists, then shifts under foreman
+- Default cadence: every 15 minutes either unblock a lane or trigger a structural move
+- Must bias toward action over diagnosis
 
 ## Dissolved Roles — Skills-First Rehire Path
 
@@ -144,10 +184,10 @@ No dissolved role gets re-hired as a standing agent until its required skill is 
 |-------------|-----------|-------------------------------|-------------|
 | Resource Manager | 23:02 | `fleet-snapshot` | **SHIPPED** — needs 3 cycles before seat eligible |
 | Pacemaker | 23:02 | `staleness-check` | **SHIPPED** — needs 3 cycles before seat eligible |
-| Performance Evaluator | 23:02 | `output-audit` | not built |
-| Hiring Manager | 23:02 | `spawn-template` | not built |
+| Performance Evaluator | 23:02 | `output-audit` | **SHIPPED** — needs 3 cycles before seat eligible |
+| Hiring Manager | 23:02 | `spawn-template` | **SHIPPED** — needs 3 cycles before seat eligible |
 | Head of Comms | 23:02 | `doc-drift-check` | not built |
-| Prompt Engineer | 23:02 | `spawn-template` | not built |
+| Prompt Engineer | 23:02 | `spawn-template` | **SHIPPED** — needs 3 cycles before seat eligible |
 | Big-Picture Advisor | 23:02 | (judgment role — re-hire when org exceeds 8 sessions) | n/a |
 | Critic | 23:02 | (absorbed into review lane) | n/a |
 | Status Reporter | 23:02 | `fleet-snapshot` | **SHIPPED** — needs 3 cycles before seat eligible |
@@ -159,12 +199,33 @@ Workers dissolved for phase-complete reasons (impl-ui, product-plan, research-ne
 - **Orchestrator**: strategic direction, priority-setting, board reporting, final hire/no-hire call
 - **Enforcer**: fire/reset/demote/merge authority, simplification, stale-branch kills
 - **Skills Developer**: flags skill readiness, recommends whether a skill needs a seat
-- **Foreman**: task dispatch, priority within accepted direction, scope cuts, status cadence
+- **Explorer**: idea flow, autonomy scouting, subagent-pattern scouting, concrete improvement packets
+- **Replacer**: continuity and lean replacement design when seats die or deserve to die
+- **Unsticker**: fast lane unblocking and anti-stall intervention
 - **Workers**: local implementation decisions inside accepted direction
-- **Escalation**: worker -> foreman -> orchestrator -> Tripp
+- **Escalation**: worker -> unsticker (if stuck) or orchestrator (if strategic) -> Tripp
 - **Enforcement**: enforcer acts autonomously on ENFORCEMENT.md triggers, logs actions, reports to orchestrator
 - **When evolution stalls**: enforcer forces movement with one structural action per cycle by default
-- **Continuity while foreman is absent**: orchestrator temporarily owns worker dispatch so no implementation lane is left orphaned
+
+## OpenClaw Multi-Agent Pattern
+
+Native OpenClaw capabilities available on this machine:
+
+- `openclaw agent -m "prompt" --json` — single agent turn, no persistent session
+- `openclaw acp` — ACP bridge for structured agent coordination
+- `openclaw sessions --json --active 30` — live session telemetry
+- Hooks: `session_start`, `session_end`, `subagent_spawned`, `subagent_ended`
+
+**When to use what:**
+
+| Need | Use | Why |
+|------|-----|-----|
+| Short-lived analysis (< 5 min) | `openclaw agent` one-shot | No session overhead, auto-cleanup |
+| Scouting fan-out (explorer) | Multiple `openclaw agent` calls | Parallel exploration without seats |
+| Durable coding or enforcement | tmux session (Claude/Codex) | Needs persistent context and file access |
+| Skill execution | `node skills/*.js` | Already built, structured output |
+
+**Migration path:** As the control center's OpenClaw adapter ships, roles that mostly do short-lived analysis (explorer, parts of replacer) should migrate from tmux sessions to OpenClaw-managed subagents. This reduces the standing fleet while keeping the capability.
 
 ## Enforcement
 

@@ -100,3 +100,33 @@ test("checkStaleness returns empty violations for healthy fleet", () => {
   const result = checkStaleness(snapshot, THRESHOLDS);
   assert.equal(result.violations.length, 0);
 });
+
+test("evaluateSession skips idle check when session is active", () => {
+  const result = evaluateSession({
+    ...baseSession,
+    idleMs: 60 * 60 * 1000,
+    active: true
+  }, THRESHOLDS);
+  assert.equal(result.length, 0);
+});
+
+test("evaluateSession still flags context exhaustion even when active", () => {
+  const result = evaluateSession({
+    ...baseSession,
+    contextPct: 90,
+    active: true
+  }, THRESHOLDS);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].action, "RESET");
+  assert.equal(result[0].trigger, "context_exhausted");
+});
+
+test("evaluateSession flags idle when session is not active", () => {
+  const result = evaluateSession({
+    ...baseSession,
+    idleMs: 31 * 60 * 1000,
+    active: false
+  }, THRESHOLDS);
+  assert.equal(result.length, 1);
+  assert.equal(result[0].action, "FIRE");
+});

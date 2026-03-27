@@ -7,7 +7,7 @@
 - Prefer concrete deliverables over vague "research" tickets.
 - Log important decisions in [EXECUTION_LOG.md](/home/tripp/projects/claw-control-center/EXECUTION_LOG.md).
 - Treat [ORG_STRUCTURE.md](/home/tripp/projects/claw-control-center/ORG_STRUCTURE.md) as the source of truth for roles, reporting lines, cadence, and decision rights.
-- Do not create new planning branches. Active planning lives in this file plus [MISSION.md](/home/tripp/projects/claw-control-center/MISSION.md), [ARCHITECTURE.md](/home/tripp/projects/claw-control-center/ARCHITECTURE.md), and [FOREMAN.md](/home/tripp/projects/claw-control-center/FOREMAN.md).
+- Do not create new planning branches. Active planning lives in this file plus [MISSION.md](/home/tripp/projects/claw-control-center/MISSION.md), [ARCHITECTURE.md](/home/tripp/projects/claw-control-center/ARCHITECTURE.md), and [ORG_STRUCTURE.md](/home/tripp/projects/claw-control-center/ORG_STRUCTURE.md).
 
 ## Critical Path
 
@@ -21,7 +21,9 @@
 
 Active team structure, reporting lines, and communication cadence live in [ORG_STRUCTURE.md](/home/tripp/projects/claw-control-center/ORG_STRUCTURE.md).
 
-## Lane: Foreman / Product
+## Lane: Orchestrator / Product Direction
+
+Owner: `claude-cc-orchestrator` for scope and acceptance criteria, `codex-cc-unsticker` for tactical unblocks when product decisions stall.
 
 ### In Progress
 
@@ -35,6 +37,7 @@ Active team structure, reporting lines, and communication cadence live in [ORG_S
 - [ ] Decide whether tailnet-only phone access is acceptable for initial launch
 - [ ] Decide whether V1 is strictly read-only or includes a tiny set of operator actions
 - [ ] Write acceptance criteria for a first demo
+- [ ] Decide which continuity actions are visible in V1: recommendation-only, explicit handoff capture, or lightweight replacement controls
 
 ### Later
 
@@ -52,7 +55,13 @@ Active team structure, reporting lines, and communication cadence live in [ORG_S
 - [x] Create backend scaffold
 - [ ] Add session status enum and attention scoring rules
 - [ ] Normalize API fields across tmux and standalone processes
-- [ ] Add REST endpoint for overview/foreman summary
+- [ ] Add REST endpoint for overview/operator summary
+- [ ] Expose exact freshness fields (`lastActivityAgeMs`, `staleCaptureAgeMs`) instead of relying on display-only elapsed strings
+- [ ] Detect repeated-output stalls from pane/log snapshots and expose them as `attentionReasons`
+- [ ] Add `interventionState` and `actionHints` to the normalized session payload
+- [ ] Add capability-level `continuity` fields to the normalized session payload
+- [ ] Define seat identity separately from runtime session identity
+- [ ] Add REST endpoint for continuity queue / handoff board
 - [ ] Decide whether live updates need polling only, SSE, or WebSocket
 
 ### Later
@@ -101,6 +110,7 @@ Active team structure, reporting lines, and communication cadence live in [ORG_S
 ### In Progress
 
 - [x] Keep [src/ui.js](/home/tripp/projects/claw-control-center/src/ui.js) as the V1 UI
+- [ ] Reframe the dashboard around action-oriented enforcement/health/visibility views, not passive monitoring cards
 
 ### Next
 
@@ -108,12 +118,23 @@ Active team structure, reporting lines, and communication cadence live in [ORG_S
 - [x] Converge to one session list/detail implementation
 - [x] Build or keep a dashboard summary view optimized for phone width
 - [x] Add source and status filters
-- [x] Add foreman-oriented summary without overwhelming the phone UI
+- [x] Add operator summary without overwhelming the phone UI
+- [ ] Add an enforcement queue view driven by shipped skills/checks with severity, age, and recommended action
+- [ ] Add an operator attention queue sorted by `attentionScore` with visible reasons per session
+- [ ] Add a fleet health view showing collector heartbeat, adapter failures, stale-data warnings, and source last-seen timestamps
+- [ ] Add a structure/continuity view showing owner coverage, duplicate paths, orphaned responsibilities, and manager:worker ratio
+- [ ] Add a visibility/coverage view showing unclassified sessions, missing lineage, and source blind spots
+- [ ] Add session-detail decision context: idle age, recent artifacts, enforcement evidence, and recommended next move
+- [ ] Add continuity badges to session cards and detail views
+- [ ] Add a handoff/replacement queue for ownerless, handoff, and replacement-pending seats
+- [ ] Add predecessor/successor visibility plus latest handoff summary in session detail
+- [ ] Show replacement path explicitly: reassignment, skill, native subagent, fresh session, merge, kill
+- [ ] Add quick anti-stall actions: refresh capture, copy runtime handle, acknowledge, attach rebrief note, escalate
 - [ ] Add recency filters once the backend exposes stronger freshness data than `etime`
 
 ### Later
 
-- [ ] Add foreman board grouping by lane or owner
+- [ ] Add board grouping by lane or owner
 - [ ] Add session lineage visualization once OpenClaw parent/child links are available
 - [ ] Add tablet/desktop refinements
 
@@ -141,6 +162,7 @@ Active team structure, reporting lines, and communication cadence live in [ORG_S
 ### In Progress
 
 - [ ] Define what app health means for the control center itself
+- [ ] Define the difference between app health, fleet health, and visibility confidence so the dashboard can show the right failure mode
 
 ### Next
 
@@ -148,6 +170,11 @@ Active team structure, reporting lines, and communication cadence live in [ORG_S
 - [ ] Add adapter error surfacing
 - [ ] Add source-last-seen timestamps
 - [ ] Add a clear stale-data warning in the UI
+- [ ] Surface which enforcement findings come from real source evidence vs inferred heuristics
+- [ ] Expose coverage gaps: unclassified sessions, missing owner/role, missing lineage, source read failures
+- [ ] Surface lane hotspot signals when multiple sessions in the same lane stall together
+- [ ] Track whether an intervention has already been attempted so operators do not duplicate work
+- [ ] Detect stale handoff packets and ownership gaps as first-class warnings
 
 ### Later
 
@@ -185,6 +212,7 @@ Active team structure, reporting lines, and communication cadence live in [ORG_S
 - Unknown appetite for tailnet-only access
 - Unknown minimum operator action set
 - Unknown desired freshness model for tmux data
+- Unknown minimum continuity action set for the V1 dashboard
 
 ## Done
 

@@ -10,7 +10,6 @@ Keep the docs set small. Active planning and execution docs are:
 - [MISSION.md](/home/tripp/projects/claw-control-center/MISSION.md)
 - [ARCHITECTURE.md](/home/tripp/projects/claw-control-center/ARCHITECTURE.md)
 - [TASKS.md](/home/tripp/projects/claw-control-center/TASKS.md)
-- [FOREMAN.md](/home/tripp/projects/claw-control-center/FOREMAN.md)
 - [ORG_STRUCTURE.md](/home/tripp/projects/claw-control-center/ORG_STRUCTURE.md)
 - [EXECUTION_LOG.md](/home/tripp/projects/claw-control-center/EXECUTION_LOG.md)
 

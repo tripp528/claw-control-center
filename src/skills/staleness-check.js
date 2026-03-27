@@ -13,6 +13,14 @@ export const evaluateSession = (session, thresholds = THRESHOLDS) => {
     });
   }
 
+  // Skip idle/blocked checks if the session is actively working.
+  // tmux session_activity only tracks human input, not agent output,
+  // so idleMs is unreliable for agent sessions. Use composite activity
+  // (CPU + pane state) to detect genuinely active sessions.
+  if (session.active) {
+    return violations.map((v) => ({ ...v, session: session.name, sessionId: session.id }));
+  }
+
   if (session.status === "idle" && session.idleMs !== null && session.idleMs !== undefined &&
       session.idleMs > thresholds.BLOCKED_FIRE_MS) {
     violations.push({

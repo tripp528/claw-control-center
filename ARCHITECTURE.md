@@ -80,10 +80,13 @@ Each session should carry at least:
 - `summary`
 - `lastActivity`
 - `metric`
+- `continuity`
 - `relationships`
 - source-specific metadata such as `sessionName`, `paneId`, `cwd`, `pid`, `command`, `elapsed`, and preview/log fields
 
 This gives the UI one stable contract even when the source systems are messy.
+
+The continuity domain matters as much as raw liveness. A session can die cleanly if the dashboard makes the preserved capability, current owner, and replacement path obvious. The dashboard should make continuity state first-class instead of forcing operators to infer it from pane text and execution logs.
 
 [docs/SESSION_MODEL.md](/home/tripp/projects/claw-control-center/docs/SESSION_MODEL.md) is a supporting reference, not a competing contract.
 
@@ -118,17 +121,90 @@ Core screens:
   - counts by state
   - most urgent sessions
   - source breakdown
+- Enforcement queue
+  - live trigger hits from `staleness-check` / `enforcement-check`
+  - recommended action (`fire`, `reset`, `merge`, `retask`, `convert to skill`)
+  - evidence snippet and age so the operator can act fast
+  - explicit "already logged / not yet logged" state for enforcement actions
 - Session list
   - compact cards with status, owner, source, recency, and parent/child badges
+  - continuity badges such as `handoff`, `replacement pending`, `reassigned`, `skill-backed`, `subagent-backed`, `fresh seat`, `merged`, `dissolved`
 - Session detail
   - important metadata
   - recent activity
   - lineage
+  - continuity timeline
+  - latest handoff payload
+  - predecessor/successor chain
+  - selected replacement path and reason
   - raw source references
 - Foreman board
   - grouped by work lane
   - top blockers
   - tasks and execution log shortcuts
+  - handoff and replacement queue for seats that changed owners or lost owners
+
+### Dashboard Must Have Teeth
+
+The dashboard cannot stop at "what exists." It must answer "what needs action now" and "what structure is failing."
+
+Must-have operational views:
+
+1. Enforcement view
+   - show all current trigger hits from the shipped skills/checks
+   - rank by severity and age
+   - group by action type: kill, reset, merge, retask, skill-first conversion
+   - show whether the issue is a seat problem, a source-data problem, or a topology problem
+
+2. Fleet health view
+   - show collector heartbeat, adapter failures, source last-seen timestamps, and stale-data warnings
+   - distinguish app health from org health
+   - make it obvious when the dashboard is blind, not just when sessions are unhealthy
+
+3. Structure / continuity view
+   - show active org chart, owner coverage, idle lanes, duplicate paths, orphaned responsibilities, and manager:worker ratio
+   - highlight when a role is alive but unsupported by a skill or current backlog
+   - surface replacement options: reassignment, skill, native OpenClaw subagent, fresh seat
+   - show whether a seat has a usable handoff packet, when it was last refreshed, and who is currently accountable for finishing the transition
+
+4. Visibility / coverage view
+   - show which sources are represented (`tmux`, OpenClaw, ACP, system)
+   - show which sessions are unclassified, stale, missing lineage, or missing owner/role
+   - make source blind spots first-class so the operator knows when confidence is low
+
+5. Session decision view
+   - per-session detail must include enforcement evidence, recent artifacts, idle age, role, owner, lineage, and why the seat still exists
+   - if the seat is stale, the UI should show the recommended next move, not just logs
+
+6. Handoff / replacement view
+   - show open ownership gaps, active handoffs, recent replacements, and clean dissolutions
+   - distinguish "seat is gone and capability is covered" from "seat is gone and capability is ownerless"
+   - show the lean replacement path chosen: reassignment, skill, native OpenClaw subagent, fresh tmux session, merge, or kill
+
+### First Anti-Stall Signals And Actions
+
+For the first operator-focused planning push, the dashboard should prioritize fast stall detection over full control.
+
+Signals the backend/UI should surface together:
+
+- exact freshness (`lastActivityAgeMs`) instead of only human-readable elapsed text
+- capture freshness (`staleCaptureAgeMs`) so stale previews do not masquerade as live stalls
+- repeated-output detection so "idle" and "stuck in the same loop" are not treated as the same thing
+- attention reasons that explain why a session is hot (`idle-18m`, `error-state`, `owner-missing`, `repeated-output`, `collector-stale`)
+- intervention state so operators can see whether a stall is untouched, already poked, acknowledged, or escalated
+- lane hotspot signals when multiple sessions in one lane go stale together
+- handoff freshness so operators can see whether a successor has enough context to take over without reading raw transcripts
+- ownership-gap signals when a seat is dissolved or reset without a visible successor
+
+Small safe actions that should come before kill/reset controls:
+
+- inspect latest preview/log snippet inline
+- refresh one session's capture
+- copy the runtime handle (`tmux` target, session id, pid)
+- open the workspace path tied to the session
+- acknowledge a stall so the queue reflects ownership
+- attach a short rebrief/note for the next operator
+- escalate to unsticker/enforcer with evidence attached
 
 ### 4. Persistence
 

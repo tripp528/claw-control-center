@@ -2,7 +2,7 @@
 
 This is not a suggestion doc. These are rules with automatic consequences.
 
-Updated: 2026-03-26 23:50 MDT — velocity rule: autonomous evolution required
+Updated: 2026-03-27 00:02 MDT — expansion roles and cadence added
 
 ## Core Question
 
@@ -37,9 +37,17 @@ No passive monitoring. Reading state without acting on it is not a cycle. Report
 | Orchestrator | 30 min | One strategic org change (direction, structure, or policy) |
 | Enforcer | 15 min | One enforcement action or structural tightening |
 | Skills Developer | 30 min | Ship or measurably advance one skill |
-| Foreman | 30 min | Unblock or restructure one implementation lane |
+| Explorer | 30 min | One concrete autonomy/structure/subagent improvement packet |
+| Replacer | 20 min | One continuity closure or lean replacement decision |
+| Unsticker | 15 min | One lane unblock or structural anti-stall move |
 
 **If a role completes a cycle with zero structural change**, that role is a candidate for merge or dissolution. "Nothing needed changing" is almost never true — look harder.
+
+## Kick Before Kill
+
+Before firing an idle session, the enforcer must check if it was ever given work. If the session is at a default prompt or was spawned without a directive, run `node skills/session-kick.js` to send it a role-appropriate instruction first. Give it 15 minutes after the kick. If it's still idle after being kicked, then fire.
+
+A session that was never activated is a spawning failure, not a session failure. Fix the cause (missing directive), not the symptom (idle session).
 
 ## Triggers
 
@@ -87,19 +95,18 @@ Orchestrator — strategic enforcement (can override enforcer, sets policy)
      |
 Enforcer — operational enforcement (executes all trigger-based actions)
      |
-Foreman — lane-level enforcement (can reset workers under its command)
+Unsticker — lane-level intervention (can rebrief or escalate stuck workers)
 ```
 
 ### Who can do what
 
-| Action | Enforcer | Orchestrator | Foreman |
-|--------|----------|-------------|---------|
-| Fire any session | yes | yes | workers only |
-| Reset any session | yes | yes | workers only |
+| Action | Enforcer | Orchestrator | Unsticker |
+|--------|----------|-------------|-----------|
+| Fire any session | yes | yes | no (escalate to enforcer) |
+| Reset any session | yes | yes | can rebrief workers |
 | Demote a role | yes | yes | no |
 | Merge roles | yes | yes | no |
 | Kill stale branches/docs | yes | yes | no |
-| Fire the foreman | yes | yes | n/a |
 | Fire the enforcer | no | yes | no |
 | Fire the orchestrator | no | no (Tripp only) | no |
 | Override an enforcement action | no | yes | no |
@@ -108,8 +115,10 @@ Foreman — lane-level enforcement (can reset workers under its command)
 
 - **Enforcer acts first, logs after.** No pre-approval needed for trigger-based actions. Log every action in EXECUTION_LOG.md with the trigger hit and evidence.
 - **Enforcer autonomy is mandatory.** If the trigger is already clear from local evidence, act. Asking for approval in that situation is itself a fireable failure.
+- **Explorer must convert ideas into moves.** Scouting without a concrete org change, prompt, skill proposal, or replacement suggestion does not count.
+- **Replacer must prefer the leanest continuity path.** Reassignment beats seat creation. Skill beats seat creation. Native subagent beats long-lived seat when the job is short-lived.
+- **Unsticker must act on stall, not narrate it.** If a lane is blocked, choose a move quickly and make it visible.
 - **Orchestrator can override.** If the enforcer kills something that shouldn't have been killed, orchestrator reverses it.
-- **Foreman reports problems upward.** If the foreman sees a trigger violation in its workers, it can act directly. For cross-lane or leadership issues, escalate to enforcer.
 - **Any role** can self-report as stuck or request its own reset.
 - **Enforcer evaluates everyone** — including foreman and orchestrator. Findings about the orchestrator go directly to Tripp.
 
@@ -126,12 +135,12 @@ No specialized role gets hired until its capability is grounded in a concrete, t
 
 | Former Role | Required Skill | Status |
 |-------------|---------------|--------|
-| Resource Manager | `fleet-snapshot` (Claude vs Codex visibility, session age, runtime, persisted snapshots) | Not yet built |
-| Pacemaker | `staleness-check` (idle detection against thresholds) | Not yet built |
-| Performance Evaluator | `output-audit` (artifacts per session, planning-vs-shipping ratio) | Not yet built |
-| Hiring Manager | `spawn-template` (role prompts, spawn commands, staffing thresholds) | Not yet built |
+| Resource Manager | `fleet-snapshot` | **SHIPPED** |
+| Pacemaker | `staleness-check` | **SHIPPED** |
+| Performance Evaluator | `output-audit` | **SHIPPED** |
+| Hiring Manager | `spawn-template` | **SHIPPED** |
 | Head of Comms | `doc-drift-check` (doc claims vs code reality) | Not yet built |
-| Prompt Engineer | `spawn-template` (same skill — prompt quality is a template problem) | Not yet built |
+| Prompt Engineer | `spawn-template` | **SHIPPED** |
 
 None of these roles can be re-hired until their skill is built, tested, and proven insufficient on its own.
 
@@ -149,7 +158,9 @@ None of these roles can be re-hired until their skill is built, tested, and prov
 - **Enforcer**: 15-minute cycles. Each cycle must include one enforcement action or structural tightening.
 - **Orchestrator**: 30-minute cycles. Each cycle must include one strategic org change.
 - **Skills Developer**: 30-minute cycles. Each cycle must ship or measurably advance one skill.
-- **Foreman**: 30-minute cycles. Each cycle must unblock or restructure one implementation lane.
+- **Explorer**: 30-minute cycles. Each cycle must produce one concrete improvement packet or structural recommendation.
+- **Replacer**: 20-minute cycles. Each cycle must close one continuity/replacement gap.
+- **Unsticker**: 15-minute cycles. Each cycle must make one visible unblocking move.
 - All roles act immediately on violations — cadence is a minimum, not a ceiling.
 
 ## Override

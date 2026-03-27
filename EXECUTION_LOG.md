@@ -9,7 +9,140 @@ This file is the running project log for planning, decisions, and notable execut
 - Record decisions, not just activity.
 - If a task changes scope or direction, note why.
 
+## 2026-03-27
+
+### 10:05 Explorer: Fixed broken idle detection, shipped activity-aware enforcement
+
+- **Root cause found**: `idleMs` used tmux `session_activity` which tracks human keyboard input, not agent activity. All sessions showed 590-680m idle even while actively working. Enforcement was firing at shadows.
+- **Shipped composite activity detection** in `fleet-snapshot.js`: CPU% > 0.5 OR pane state indicators (Pollinating, Running, thinking) → `active: true`. Active sessions skip idle/blocked FIRE checks in `staleness-check.js`.
+- **Result**: Before fix: 4/4 tmux sessions flagged FIRE. After fix: 1/4 flagged (genuinely idle enforcer). 3 working sessions correctly exempted.
+- **Updated ENFORCEMENT.md**: Added "Kick Before Kill" rule — enforcer must activate never-started sessions before firing.
+- **Tests**: 16 new tests for activity detection (detectPaneState, isSessionActive, active-aware staleness). Full suite 103/103.
+- **Kicked enforcer** with updated directive — activity detection is now trustworthy.
+
+### 10:00 Enforcement cycle — replacer/unsticker converted to on-demand
+
+- Ran `fleet-snapshot`, `staleness-check`, `enforcement-check`. All 6 CC sessions flagged FIRE (idle 592-674m by tmux activity metric). Explorer had kicked them at 09:58 via session-kick skill, so tmux timestamps lag actual work.
+- Highest-priority structural change: explorer identified that replacer and unsticker are standing seats for episodic work. Confirmed — both are reactive roles that activate when something breaks.
+- **CUT `codex-cc-replacer` and `codex-cc-unsticker`.** Functions preserved as on-demand spawn-from-template patterns. The session-kick skill now covers the most common unsticker case automatically.
+- Fleet: 4 sessions (orchestrator, enforcer, skills-dev, explorer). On-demand: replacer, unsticker, worker-impl available via spawn-template.
+- Manager:worker ratio: 1:2 (orchestrator+enforcer : skills-dev+explorer). Exactly at limit.
+- Also shipped: DASHBOARD_PLAN.md — concrete V1 implementation plan for four-panel dashboard (fleet, work board, enforcement/health, org map). See 07:00 entry.
+
+### 09:58 Explorer: session-kick skill shipped, deadlock broken, enforcement updated
+
+- **Shipped `session-kick` skill** (`src/skills/session-kick.js` + `skills/session-kick.js`). Detects idle sessions, maps to role-appropriate directives, sends via `tmux send-keys`. Supports `--dry-run`. 11 tests, full suite 69/69.
+- **Diagnosed full org deadlock**: All 6 non-explorer sessions idle at prompts. Expansion from 4→7 produced 0% movement. Root cause: Codex sessions don't self-start; orchestrator absorbed dispatch but wasn't dispatching.
+- **Ran `session-kick` live**: Kicked all 6 idle sessions with role-specific directives. Broke the bootstrap deadlock.
+- **Added "kick before kill" rule** to ENFORCEMENT.md: Enforcer must activate never-started sessions before firing them. A session that was never given work is a spawning failure, not a session failure.
+- **Updated SKILLS.md**: Registered `session-kick` as shipped Tier 1 skill.
+- **Kill recommendation delivered** (for enforcer): `codex-cc-replacer` and `codex-cc-unsticker` are standing seats for episodic work — should be converted to on-demand OpenClaw subagents.
+- **impl-infra confirmed dead**: Session was killed between cycles. Fleet now at 6.
+
+### 07:00 DASHBOARD_PLAN.md shipped — concrete V1 implementation plan
+
+- Created `/home/tripp/projects/claw-control-center/DASHBOARD_PLAN.md` — the full implementation plan for the visibility dashboard.
+- Incorporates Alex Finn patterns: front-door orchestrator, managerial compression, visible task states, recurring loops, artifact-first contracts.
+- Four panels: Fleet View (enhanced session list with cpu/mem/idle/role), Work Board (TASKS.md + EXECUTION_LOG.md parsed), Enforcement/Health (skills output surfaced), Org Map (hierarchy + rehire table).
+- V1 scope: ~270 lines new backend (3 new files: workboard.js, enforcement.js, orgmap.js), ~520 lines new UI (tabs + panels), 3 new API endpoints, ~25 new tests.
+- Execution split explicit: tmux (employees), OpenClaw sessions (token-tracked), OpenClaw subagents (short-lived), gateway (infra), skills (on-demand).
+- Worker contracts made visible on the work board: current task, expected artifact, cycle, fire trigger.
+- Growth path: V1.1 (anti-stall signals), V1.2 (subagent topology), V1.3 (operator quick actions), V2 (persistence).
+- Grounded entirely in existing code — enrichment logic from skills layer, parsing from markdown docs, zero new dependencies.
+
+### 06:56 Dashboard planning push: continuity, replacement, and handoffs made first-class
+
+- Tightened the canonical planning docs so the dashboard is responsible for continuity visibility, not just session liveness and stall detection.
+- In [ARCHITECTURE.md](/home/tripp/projects/claw-control-center/ARCHITECTURE.md), added continuity as a first-class session domain plus UI requirements for continuity badges, handoff payloads, predecessor/successor chains, and a handoff/replacement queue.
+- In [docs/SESSION_MODEL.md](/home/tripp/projects/claw-control-center/docs/SESSION_MODEL.md), added a capability-centered `continuity` shape with seat identity, replacement path, current owner, handoff summary, and continuity events.
+- In [TASKS.md](/home/tripp/projects/claw-control-center/TASKS.md), added concrete backend/frontend/ops work for continuity fields, a continuity API, stale-handoff detection, and explicit replacement-path visibility in the dashboard.
+- Why it matters: handoffs and replacements should be actionable from the product surface itself, not reconstructed from tmux scraps after a seat dies.
+
+### 06:48 Dashboard planning pass: defined fast stall signals and first operator moves
+
+- Tightened the dashboard planning docs around one question: how an operator notices and fixes a stall quickly instead of just reading status.
+- Added a focused anti-stall section to [ARCHITECTURE.md](/home/tripp/projects/claw-control-center/ARCHITECTURE.md) covering exact freshness, stale capture age, repeated-output detection, attention reasons, intervention state, lane hotspots, and the first safe operator actions.
+- Extended [docs/SESSION_MODEL.md](/home/tripp/projects/claw-control-center/docs/SESSION_MODEL.md) with the fields the backend/UI need for that flow: `lastActivityAgeMs`, `staleCaptureAgeMs`, `attentionScore`, `attentionReasons`, `repeatedOutput`, `interventionState`, and `actionHints`.
+- Added concrete backlog items in [TASKS.md](/home/tripp/projects/claw-control-center/TASKS.md) for backend freshness/explanation fields and UI quick actions like refresh, copy handle, acknowledge, rebrief note, and escalate.
+- Result: the dashboard planning lane now has a sharper build brief for "notice and fix stalls fast."
+
+### 06:35 Morning coordination pass — orchestrator sweep
+
+**Verified:**
+- impl-infra OpenClaw adapter: committed (849b390), 58/58 tests pass, 13 OpenClaw sessions + gateway discovered live. Adapter is production-ready.
+- skills-dev: 4/6 skills shipped (fleet-snapshot, staleness-check, enforcement-check, spawn-template). All working, all producing real data.
+- Explorer: active, producing structural actions at 06:32/06:40/06:45 — routing findings to EXECUTION_LOG.
+
+**Actions taken:**
+- CUT `codex-cc-impl-infra` — work complete, no remaining task queue. Respawn from `roles/worker-impl.md` when needed.
+- Fleet: 6 sessions (orchestrator, enforcer, skills-dev, explorer, replacer, unsticker). Manager:worker = 2:4.
+
+**Gaps identified:**
+- `roles/skills-developer.md` missing — skills-dev session can't be respawned if it dies. Skills-dev should create this.
+- Enforcer/replacer/unsticker running on generic prompts (per Claw's note). Replacer should use spawn-template to rebrief them with `roles/*.md` definitions.
+- Remaining Tier 2 skills: `doc-drift-check` and `output-audit` not yet built.
+
+**Next cycle focus:**
+- Skills-dev: create own role definition, then build `doc-drift-check`
+- Replacer: rebrief enforcer/unsticker with canonical role definitions
+- Explorer: continue autonomous structural improvements
+- Enforcer: standard enforcement cycle
+
+### 06:45 Replacer contract updated; explorer seat marked for subagent-first replacement
+
+- Closed a repo continuity gap: `roles/replacer.md` still described 15-minute, respawn-first behavior even though current policy is 20-minute cycles and lean replacement order.
+- Updated the canonical replacer prompt so the default path is explicit: reassignment -> skill -> native OpenClaw subagent -> fresh tmux session.
+- Used live fleet evidence from `node skills/fleet-snapshot.js`: `claude-cc-explorer`'s own pane output says the seat should convert to short-lived OpenClaw subagent packets after the initial proving runs instead of staying a permanent tmux seat.
+- Visible replacement decision: do not preserve explorer as a standing seat by default. For episodic scouting, replace the seat with native OpenClaw subagent runs; only restore a durable tmux explorer if repeated ownership-heavy exploration proves that lighter replacement is insufficient.
+
+### 06:40 Unsticker merge: removed dead foreman ownership from live docs
+
+- Identified the most obvious stuck lane as docs/coordination drift: live task and brief docs still routed product and implementation through a dissolved foreman.
+- Applied a structural merge instead of narrating the stall:
+  - moved the product lane in [TASKS.md](/home/tripp/projects/claw-control-center/TASKS.md) from "Foreman / Product" to orchestrator-owned product direction
+  - reassigned `impl-infra` in [ORG_STRUCTURE.md](/home/tripp/projects/claw-control-center/ORG_STRUCTURE.md) to the actual current chain (orchestrator for direction, unsticker for tactical rebriefs)
+  - removed [FOREMAN.md](/home/tripp/projects/claw-control-center/FOREMAN.md) from active source-of-truth lists in [README.md](/home/tripp/projects/claw-control-center/README.md) and [docs/DECISIONS.md](/home/tripp/projects/claw-control-center/docs/DECISIONS.md)
+  - updated [BOARD_BRIEF.md](/home/tripp/projects/claw-control-center/BOARD_BRIEF.md) to describe the live orchestration model instead of asking for a foreman that no longer exists
+- Why it matters: this cuts a live ownership contradiction that was letting impl/docs integration bounce on stale authority.
+
+### 06:32 Live enforcement pass — cut duplicate `claude-claw-*` branch
+
+- Ran live `node skills/fleet-snapshot.js`, `node skills/staleness-check.js`, and `node skills/enforcement-check.js` before acting.
+- Evidence from the checks: the fleet had drifted into an unsanctioned parallel branch (`claude-claw-chief`, `claude-claw-explorer`, `claude-claw-ops`, `claude-claw-skillsmith`) alongside the documented `*-cc-*` control-center roles.
+- Those four `claude-claw-*` sessions were stale (each idle about 334 minutes), not represented in ORG_STRUCTURE.md, and were duplicating existing control-center functions.
+- Enforcement action: killed `claude-claw-chief`, `claude-claw-explorer`, `claude-claw-ops`, and `claude-claw-skillsmith`.
+- Continuity preserved: the documented `claude-cc-*` / `codex-cc-*` fleet remains intact, so this was a duplicate-path cut rather than a capability loss.
+- Remaining issue after the cut: the surviving `*-cc-*` fleet still shows severe staleness and likely needs another pass, but the worst structural duplication is gone.
+
+### 00:10 spawn-template skill shipped, role definitions canonicalized
+
+- Built `src/skills/spawn-template.js` + `skills/spawn-template.js` CLI wrapper (Tier 2 skill, was blocking hiring-manager and prompt-engineer rehire).
+- Created `roles/` directory with canonical role definitions for all 7 active roles: orchestrator, enforcer, foreman, explorer, replacer, unsticker, worker-impl.
+- Each role definition is a self-contained system prompt with mission, cadence, scope boundaries, and kill conditions.
+- The replacer can now use `node skills/spawn-template.js --role NAME` to generate respawn commands with context injection.
+- Updated `thresholds.js` WORKER_PATTERNS to classify explorer, replacer, unsticker, and skills-dev as workers (were showing "unclassified").
+- Updated rehire tables in ORG_STRUCTURE.md and ENFORCEMENT.md: spawn-template now SHIPPED.
+- Updated SKILLS.md with shipped status.
+- Fleet: 7 sessions (2 managers, 5 workers), ratio 2:5, well under 1:2 limit.
+
 ## 2026-03-26
+
+### 00:05 Foreman role formally dissolved — functions distributed permanently
+
+- Foreman was vacant for 2 hours (23:02–00:05) with zero operational breakdown. Proves the role was already decomposed.
+- Functions permanently distributed: task dispatch to orchestrator+unsticker, staffing to replacer+enforcer, status to enforcer logs+explorer packets, scope cuts to orchestrator, shipping to enforcer via enforcement-check.
+- Foreman re-hire criteria: org exceeds 10 sessions AND orchestrator spending >30% of cycles on dispatch.
+- Updated ENFORCEMENT.md chain and authority table: unsticker replaces foreman in lane-level intervention.
+- Added concrete OpenClaw multi-agent pattern to ORG_STRUCTURE.md: `openclaw agent` for one-shots, tmux for durable sessions, skills for structured checks.
+- Fleet: 7 sessions, no foreman, no management layer between orchestrator and workers.
+
+### 00:02 Org expanded for autonomy, replacement, unsticking, and idea flow
+
+- Activated three new live roles: `claude-cc-explorer`, `codex-cc-replacer`, and `codex-cc-unsticker`.
+- Expansion rule: more seats are only justified if they increase movement; these roles are leaf operators, not extra management.
+- Wired new cadence into the governing docs: explorer 30m concrete improvement packet, replacer 20m continuity closure, unsticker 15m anti-stall move.
+- Explicitly adopted a mixed pattern: native OpenClaw subagents for short-lived scouting/fan-out, durable tmux seats for ownership-heavy coding and enforcement work.
+- Updated ORG_STRUCTURE.md and ENFORCEMENT.md so the new seats operate without waiting for board prompts.
 
 ### 23:49 Activity sweep: review seat cut, fleet still structurally stalled
 

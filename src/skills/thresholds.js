@@ -6,7 +6,7 @@ export const THRESHOLDS = {
 };
 
 export const MANAGER_PATTERNS = ["orchestrator", "enforcer", "foreman", "manager"];
-export const WORKER_PATTERNS = ["impl", "review", "worker", "dev", "build"];
+export const WORKER_PATTERNS = ["impl", "review", "worker", "dev", "build", "explorer", "replacer", "unsticker", "skills"];
 
 export const classifyRole = (name) => {
   const lower = (name || "").toLowerCase();

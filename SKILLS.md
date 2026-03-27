@@ -71,6 +71,24 @@ Output: list of `{ action: FIRE|RESET|DEMOTE|MERGE, target: session_name, trigge
 
 Test: with current fleet of 4 sessions (2 management, 2 workers), verify ratio check passes. Add a fake idle session, verify it gets flagged.
 
+#### `session-kick`
+
+**Replaces:** unsticker (the automated version of what unsticker does manually)
+
+What it does:
+- Reads fleet-snapshot output
+- Identifies sessions idle > 5 minutes that match known roles
+- Sends role-appropriate directives via `tmux send-keys`
+- Supports `--dry-run` to preview without acting
+
+Role directive map built in: orchestrator, enforcer, skills-developer, impl-infra, explorer, replacer, unsticker.
+
+Output: JSON with target list, action taken (kicked/skip/dry-run), directives sent.
+
+Test: verify role matching, idle threshold, gateway exclusion, boundary conditions. 11 tests.
+
+**Status: SHIPPED.** `skills/session-kick.js` + `src/skills/session-kick.js`. Verified working — correctly detects idle sessions, maps roles to directives, supports dry-run. 11/11 tests passing. Full suite 69/69.
+
 ### Tier 2 — Build next (unblocks quality and staffing decisions)
 
 #### `output-audit`
@@ -83,6 +101,8 @@ What it does:
 - Calculates: artifacts per session, time since last artifact, planning-vs-shipping ratio
 
 Test: verify it correctly identifies which sessions have produced code vs only docs.
+
+**Status: SHIPPED.** `skills/output-audit.js` + `src/skills/output-audit.js`. Classifies all changed files (committed + uncommitted) as code/test/doc/other. Reports shipping% (code+test vs docs), commits per window, time since last commit, uncommitted work breakdown. Use `--hours=N` for custom window (default 6h). Exit code 1 when shipping% < 50. 16 tests passing.
 
 Graduates to a role when: the org is large enough that continuous evaluation across 10+ sessions needs dedicated attention.
 
@@ -102,6 +122,8 @@ Templates needed:
 - `enforcer` — enforcement checks with kill authority
 
 Test: spawn a session from template, verify it starts with correct context.
+
+**Status: SHIPPED.** `skills/spawn-template.js` + `src/skills/spawn-template.js` + `roles/*.md`. Templates for all active roles: orchestrator, enforcer, foreman, explorer, replacer, unsticker, worker-impl. Generates tmux spawn commands with role definition and optional context injection. Use `--list` to see roles, `--role NAME` for a specific template, `--script` for paste-ready commands.
 
 Graduates to a role when: the org needs to make nuanced hiring decisions (split vs merge lanes, specialist vs generalist) that templates can't encode.
 

@@ -1,6 +1,6 @@
 # Decisions
 
-Status: supporting technical decision log. If this file drifts from [ARCHITECTURE.md](/home/tripp/projects/claw-control-center/ARCHITECTURE.md) or [FOREMAN.md](/home/tripp/projects/claw-control-center/FOREMAN.md), the active source-of-truth docs win.
+Status: supporting technical decision log. If this file drifts from [ARCHITECTURE.md](/home/tripp/projects/claw-control-center/ARCHITECTURE.md) or [ORG_STRUCTURE.md](/home/tripp/projects/claw-control-center/ORG_STRUCTURE.md), the active source-of-truth docs win.
 
 ## Runtime
 

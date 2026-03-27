@@ -3,6 +3,24 @@ import { runSafe } from "../shell.js";
 import { nowIso, splitLines } from "../utils.js";
 import { classifyRole } from "./thresholds.js";
 
+const ACTIVE_PANE_PATTERNS = [
+  /Pollinating/i,
+  /Running/i,
+  /Waiting/i,
+  /thinking/i,
+  /\btokens\b/i,
+  /⎿\s+Running/,
+];
+
+const IDLE_PANE_PATTERNS = [
+  /^❯\s*$/m,
+  /^\$\s*$/m,
+  /^>\s*$/m,
+  /accept edits/i,
+  /Explain this codebase/i,
+  /Write tests for/i,
+];
+
 export const parseResourceUsage = (psOutput) => {
   const map = new Map();
   for (const line of splitLines(psOutput)) {
@@ -30,6 +48,25 @@ export const computeIdleMs = (session, now = Date.now()) => {
   return Number.isFinite(delta) && delta >= 0 ? delta : null;
 };
 
+export const detectPaneState = (preview) => {
+  if (!preview || preview.length === 0) return "unknown";
+  const tail = preview.slice(-5);
+  const text = tail.join("\n");
+  for (const pat of ACTIVE_PANE_PATTERNS) {
+    if (pat.test(text)) return "active";
+  }
+  for (const pat of IDLE_PANE_PATTERNS) {
+    if (pat.test(text)) return "idle";
+  }
+  return "unknown";
+};
+
+export const isSessionActive = (session) => {
+  if ((session.cpu ?? 0) > 0.5) return true;
+  if (session.paneState === "active") return true;
+  return false;
+};
+
 export const computeContextPct = (session) => {
   const { inputTokens, outputTokens } = session;
   const contextTokens = session.contextTokens ?? null;
@@ -46,14 +83,19 @@ export const takeSnapshot = () => {
 
   const sessions = base.sessions.map((session) => {
     const res = resourceMap.get(session.pid) || null;
-    return {
+    const cpu = res?.cpu ?? null;
+    const paneState = detectPaneState(session.preview);
+    const partial = {
       ...session,
-      cpu: res?.cpu ?? null,
+      cpu,
       mem: res?.mem ?? null,
       idleMs: computeIdleMs(session, now),
       contextPct: computeContextPct(session),
-      role: classifyRole(session.name)
+      role: classifyRole(session.name),
+      paneState
     };
+    partial.active = isSessionActive(partial);
+    return partial;
   });
 
   return {
