@@ -34,15 +34,29 @@ npm install
 npm start
 ```
 
-Open `http://localhost:4317`.
+By default the server binds to `127.0.0.1:4317`.
 
-For LAN phone access, use the machine IP:
+Open `http://127.0.0.1:4317` on the host machine.
+
+## Phone Access With Tailscale
+
+Keep the app localhost-only and expose it through Tailscale Serve:
 
 ```bash
-CONTROL_CENTER_TOKEN=replace-me npm start
+tailscale serve --bg 4317
 ```
 
-Then send `Authorization: Bearer replace-me` on non-local requests, or open:
+Then open the Tailscale Serve URL from your phone while authenticated to the same tailnet.
+
+## LAN Access Is Explicit Opt-In
+
+If you really want direct LAN access, override the host bind and set a token:
+
+```bash
+HOST=0.0.0.0 CONTROL_CENTER_TOKEN=replace-me npm start
+```
+
+Then use the machine IP on your LAN and send `Authorization: Bearer replace-me`, or open:
 
 ```text
 http://YOUR-LAN-IP:4317/?token=replace-me
@@ -61,7 +75,7 @@ systemctl --user daemon-reload
 systemctl --user enable --now claw-control-center
 ```
 
-Then the dashboard is reachable on your LAN from a phone as long as the machine stays on.
+That keeps the dashboard running locally on `127.0.0.1:4317`. Pair it with Tailscale Serve for phone access.
 
 ## API
 
