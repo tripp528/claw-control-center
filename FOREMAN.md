@@ -71,14 +71,15 @@ These files are from a parallel React/Vite path that was abandoned. They should 
 
 ```
 Tripp (owner/operator)
-├── claude-cc-foreman          — Orchestrates Codex workers, monitors progress, steers execution
-├── claude-cc-big-picture      — Strategic advisor, architecture coherence, scope guard
-├── claude-cc-resource-manager — Allocation, budget, worker lifecycle decisions
-├── claude-cc-hiring-manager   — Decides when to spawn/retire workers, role definitions
-├── claude-cc-head-of-comms    — Communication flow, cross-team coordination, status reporting
-├── claude-cc-prompt-engineer  — Crafts worker prompts, ensures clear task framing
-├── claude-cc-pacemaker        — Lightweight frequent anti-stuck checker. Pings workers, flags stalls.
-└── claude-cc-critic           — Simplification/deletion skeptic. Challenges complexity, over-engineering.
+├── claude-cc-foreman               — Orchestrates Codex workers, monitors progress, steers execution
+├── claude-cc-big-picture           — Strategic advisor, architecture coherence, scope guard
+├── claude-cc-resource-manager      — Allocation, budget, worker lifecycle decisions
+├── claude-cc-hiring-manager        — Decides when to spawn/retire workers, role definitions
+├── claude-cc-head-of-comms         — Communication flow, cross-team coordination, status reporting
+├── claude-cc-prompt-engineer       — Crafts worker prompts, ensures clear task framing
+├── claude-cc-pacemaker             — Lightweight frequent anti-stuck checker. Pings workers, flags stalls.
+├── claude-cc-critic                — Simplification/deletion skeptic. Challenges complexity.
+└── claude-cc-performance-evaluator — Evaluates EVERYONE. Routes to hiring-manager + prompt-engineer.
 ```
 
 ### Interaction patterns

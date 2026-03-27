@@ -22,16 +22,16 @@ Tripp / Operator
         |
         v
      Foreman
-   /    |    |    \      \       \
-  v     v    v     v      v       v
-Big-  Resource Head  Hiring  Pace-  Critic
-Picture Manager  of   Manager maker
+   /    |    |    \      \       \       \
+  v     v    v     v      v       v       v
+Big-  Resource Head  Hiring  Pace-  Critic  Perf.
+Picture Manager  of   Manager maker         Evaluator
 Advisor          Comm
-  |       |       |      |
-  v       v       v      v
-Research  Impl.   Status  Lane staffing
-Lanes     Lanes   flow    and backfills
-  \       /          \      /
+  |       |       |      |                  |
+  v       v       v      v                  v
+Research  Impl.   Status  Lane staffing     Evaluates EVERYONE
+Lanes     Lanes   flow    and backfills     (routes to Hiring Mgr
+  \       /          \      /                + Prompt Engineer)
    v     v            v    v
       Review Lane   Prompt Engineer
 ```

@@ -175,7 +175,7 @@ If the app uses Tailscale identity headers for auth, the backend must only liste
 
 Current repo note:
 
-[src/config.js](/home/tripp/projects/claw-control-center/src/config.js) currently defaults the server host to `0.0.0.0`, and [docs/DECISIONS.md](/home/tripp/projects/claw-control-center/docs/DECISIONS.md) documents LAN-first exposure with an optional bearer token. That is a practical prototype stance, but it should be revisited before calling the network posture settled.
+[src/config.js](/home/tripp/projects/claw-control-center/src/config.js) now defaults the server host to `127.0.0.1`. If the app later trusts Tailscale identity headers or any reverse-proxy auth headers, keeping the backend localhost-bound is the correct baseline.
 
 ### Rejected default posture
 
